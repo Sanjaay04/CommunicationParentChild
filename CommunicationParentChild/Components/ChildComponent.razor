@@ -1,0 +1,68 @@
+<div class="glass-card mb-4 child-card">
+    <div class="status-badge">Child Component Instance</div>
+    <h3>Shared Resource: <span class="accent">@ResourceName</span></h3>
+    <p class="subtitle">Parent-passed value</p>
+
+    <div class="control-grid">
+        <div class="wrong-way">
+            <h4>❌ Mutating Parameter Directly</h4>
+            <p class="small">This would cause data inconsistency or be ignored by the parent on re-render.</p>
+            <button class="btn btn-danger btn-sm" @onclick="DirectMutation_Wrong">Force Mutation (Fail/Warning)</button>
+        </div>
+
+        <div class="right-way">
+            <h4>✅ Delegating with EventCallback</h4>
+            <p class="small">Proper Blazor pattern: notify parent of desired change.</p>
+            <button class="btn btn-primary btn-sm" @onclick="NotifyParent_Right">Send "Refresh Signal"</button>
+            <button class="btn btn-outline btn-sm" @onclick='() => RequestNameChange.InvokeAsync("Updated from Child")'>Update Name</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? ResourceName { get; set; }
+    [Parameter] public EventCallback<string> RequestNameChange { get; set; }
+    [Parameter] public EventCallback OnTriggerSignal { get; set; }
+
+    private void DirectMutation_Wrong()
+    {
+        // ERROR/WARNING: Never mutate [Parameter] values directly in a child component
+        // 1. Parent state will NOT change.
+        // 2. Next parent re-render will OVERWRITE child's local change.
+        ResourceName = "Mutation Attempted (but will fail/warn)";
+        Console.WriteLine("Warning: Mutated child [Parameter] directly. This is discouraged!");
+    }
+
+    private async Task NotifyParent_Right()
+    {
+        // CORRECT WAY: Notify parent using EventCallback
+        await OnTriggerSignal.InvokeAsync();
+    }
+}
+
+<style>
+    .child-card {
+        border-color: rgba(100, 108, 255, 0.4);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .status-badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        background: #646cff;
+        color: white;
+        padding: 4px 12px;
+        font-size: 0.7rem;
+        font-weight: 800;
+        border-radius: 0 0 0 12px;
+    }
+
+    .accent { color: #646cff; font-weight: 700; }
+    .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem; }
+    .wrong-way, .right-way { padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 12px; }
+    .small { font-size: 0.8rem; opacity: 0.7; height: 3.5rem; }
+
+    .btn-sm { font-size: 0.85rem; padding: 0.5rem 0.75rem; width: 100%; margin-top: 0.5rem; }
+</style>

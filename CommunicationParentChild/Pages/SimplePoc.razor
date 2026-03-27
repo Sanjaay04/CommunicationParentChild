@@ -1,0 +1,94 @@
+@page "/simple-poc"
+
+<div style="padding: 20px; font-family: sans-serif; color: white;">
+    <h1>Simplified Blazor POC</h1>
+
+    <hr />
+
+    <!-- SECTION 1: STATE UPDATES -->
+    <section style="margin-bottom: 40px;">
+        <h2>1. Handling List Updates & @@key</h2>
+        <p><i>Goal: Add items and shuffle them. See how @@key preserves the checkbox state.</i></p>
+        
+        <button @onclick="AddItem" style="padding: 10px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">
+            Add Item (New List Instance)
+        </button>
+        <button @onclick="ShuffleList" style="padding: 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">
+            Shuffle List
+        </button>
+
+        <div style="margin-top: 20px;">
+            @foreach (var item in simpleItems)
+            {
+                /* 
+                   KEY POINT: Using @@key="item.Id" tells Blazor exactly which item is which. 
+                   If you remove @@key, and shuffle the list, the "Internal Checkbox" 
+                   might stay at the same position in the UI while the text moves!
+                */
+                <div @key="item.Id" style="border: 1px solid #444; padding: 10px; margin: 5px 0; display: flex; align-items: center; gap: 15px; border-radius: 8px; background: #1e293b;">
+                    <strong>#@item.Id</strong>
+                    <span>@item.Name</span>
+                    
+                    <label style="margin-left: auto; font-size: 0.8rem; opacity: 0.8;">
+                        Internal State (Toggle me, then Shuffle): 
+                        <input type="checkbox" />
+                    </label>
+                </div>
+            }
+        </div>
+    </section>
+
+    <hr />
+
+    <!-- SECTION 2: COMPONENT COMMUNICATION -->
+    <section>
+        <h2>2. Managing Communication (Parent -> Child)</h2>
+        <p>Parent Total: <b>@parentCounter</b></p>
+        <p><i>Goal: The button is in the Child, but the data is in the Parent.</i></p>
+
+        <!-- Use the child component -->
+        <SimpleChild 
+            ButtonLabel="Increment from Child" 
+            OnButtonClicked="HandleIncrement" />
+    </section>
+</div>
+
+@code {
+    // --- State Update Data ---
+    private List<Item> simpleItems = new() 
+    { 
+        new Item { Id = 1, Name = "Item A" },
+        new Item { Id = 2, Name = "Item B" }
+    };
+    private int nextId = 3;
+
+    private void AddItem()
+    {
+        // IMMUTABLE UPDATE: We create a NEW list. This is much safer for Blazor's rendering.
+        simpleItems = new List<Item>(simpleItems) 
+        { 
+            new Item { Id = nextId++, Name = $"Item {char.ConvertFromUtf32(64 + nextId-1)}" } 
+        };
+    }
+
+    private void ShuffleList()
+    {
+        simpleItems = simpleItems.OrderBy(x => Guid.NewGuid()).ToList();
+    }
+
+
+    // --- Communication Data ---
+    private int parentCounter = 0;
+
+    private void HandleIncrement()
+    {
+        // This runs in the Parent when the Child tells it to.
+        parentCounter++;
+    }
+
+    public class Item 
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+    }
+}

@@ -1,0 +1,22 @@
+
+<div style="padding: 15px; border: 2px dashed #646cff; border-radius: 12px; margin-top: 10px; background: rgba(100, 108, 255, 0.05);">
+    <h3>Child Component</h3>
+    <p>This button is in the Child, but it controls the Parent's data.</p>
+    
+    <button @onclick="NotifyParent" style="padding: 10px; background: #646cff; color: white; border: none; border-radius: 4px; cursor: pointer;">
+        @ButtonLabel
+    </button>
+</div>
+@code {
+    // 1. DATA FROM PARENT: [Parameter]
+    [Parameter] public string? ButtonLabel { get; set; } = "Default Label";
+
+    // 2. SIGNAL TO PARENT: EventCallback
+    [Parameter] public EventCallback OnButtonClicked { get; set; }
+
+    private async Task NotifyParent()
+    {
+        // Don't change parent state here. Instead, tell the Parent.
+        await OnButtonClicked.InvokeAsync();
+    }
+}

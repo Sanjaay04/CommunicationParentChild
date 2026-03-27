@@ -1,0 +1,157 @@
+@page "/communication"
+@using CommunicationParentChild.Models
+@using CommunicationParentChild.Components
+
+<div class="poc-container">
+    <header class="poc-header">
+        <h1>Managing Component Communication</h1>
+        <p class="subtitle">Parent-Child Interaction Best Practices</p>
+    </header>
+
+    <div class="poc-layout">
+        <section class="controls">
+            <div class="glass-card mb-4">
+                <h3>👑 Parent State (Primary)</h3>
+                <p>Parent Resource Name: <strong class="highlight">@parentResourceName</strong></p>
+                <p>Times Notified by Child: <strong class="highlight">@notificationCount</strong></p>
+
+                <div class="btn-group mt-3">
+                    <button class="btn btn-outline" @onclick="ResetResource">Reset Resource</button>
+                    <button class="btn btn-outline" @onclick='() => parentResourceName = "Updated via Parent"'>Self-Update Parent</button>
+                </div>
+            </div>
+
+            <div class="explanation-box glass-card mb-4">
+                <h3>📜 Patterns to Follow</h3>
+                <ul>
+                    <li><strong>Avoid Mutual Mutation:</strong> If a child needs to update a parent's state, use callbacks, never mutate parameters directly.</li>
+                    <li><strong>EventCallback:</strong> Use <code>EventCallback</code> or <code>EventCallback&lt;T&gt;</code> for type-safe messaging.</li>
+                    <li><strong>Parent as Single Source of Truth:</strong> Maintain the data high up if multiple components need consistency.</li>
+                </ul>
+            </div>
+            
+            <div class="history-log glass-card">
+                <h3>📋 Communication Log</h3>
+                <div class="log-entries">
+                    @foreach (var entry in logEntries.TakeLast(5))
+                    {
+                        <div class="log-entry">@entry</div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="display-area">
+            <h3>Child Component Integration</h3>
+            @* Parent passing parameters and callbacks to child *@
+            <ChildComponent 
+                ResourceName="@parentResourceName" 
+                OnTriggerSignal="HandleChildSignal" 
+                RequestNameChange="HandleNameChangeRequest" />
+                
+            <div class="mt-4 info-box">
+                <h4>Why EventCallback?</h4>
+                <p>Unlike <code>Action</code>, <code>EventCallback</code> automatically triggers a re-render of the parent component after the handler finishes executing. 
+                   This ensures your UI stays consistent without manual <code>StateHasChanged()</code> calls in the parent.</p>
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    private string parentResourceName = "Initial State";
+    private int notificationCount = 0;
+    private List<string> logEntries = new();
+
+    private void HandleChildSignal()
+    {
+        notificationCount++;
+        AddLog($"Signal received from child! Total: {notificationCount}");
+    }
+
+    private void HandleNameChangeRequest(string newName)
+    {
+        parentResourceName = newName;
+        AddLog($"Name update request: '{newName}' accepted.");
+    }
+
+    private void ResetResource()
+    {
+        parentResourceName = "Initial State";
+        notificationCount = 0;
+        logEntries.Clear();
+        AddLog("Parent state reset.");
+    }
+
+    private void AddLog(string msg)
+    {
+        logEntries.Add($"[{DateTime.Now:HH:mm:ss}] {msg}");
+    }
+}
+
+<style>
+    :root {
+        --primary: #646cff;
+        --secondary: #535bf2;
+        --bg-dark: #1a1a1a;
+        --glass-bg: rgba(255, 255, 255, 0.03);
+    }
+
+    .poc-container {
+        padding: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+        font-family: 'Outfit', 'Inter', system-ui;
+        color: #e2e8f0;
+    }
+
+    .poc-header { margin-bottom: 3rem; text-align: center; }
+    h1 { font-size: 3rem; font-weight: 800; background: linear-gradient(135deg, #fff 0%, #646cff 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .subtitle { font-size: 1.2rem; opacity: 0.7; }
+
+    .poc-layout { display: grid; grid-template-columns: 400px 1fr; gap: 3rem; }
+
+    .glass-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 1.5rem;
+        border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .highlight { color: #646cff; font-weight: 800; }
+    
+    .btn-group { display: flex; flex-direction: column; gap: 0.5rem; }
+    .btn {
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        transition: transform 0.1s;
+        text-align: left;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-outline { background: transparent; border: 1px solid rgba(255,255,255,0.3); color: white; }
+    .btn-outline:hover { background: rgba(255,255,255,0.1); border-color: #646cff; }
+
+    .log-entries {
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 0.85rem;
+        color: #10b981;
+    }
+    .log-entry { margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+    .info-box {
+        padding: 1.5rem;
+        background: rgba(30, 41, 59, 0.5);
+        border-left: 4px solid #646cff;
+        border-radius: 0 12px 12px 0;
+    }
+
+    @@media (max-width: 900px) {
+        .poc-layout { grid-template-columns: 1fr; }
+    }
+</style>

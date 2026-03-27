@@ -1,0 +1,179 @@
+@page "/state-updates"
+@using CommunicationParentChild.Models
+@using CommunicationParentChild.Components
+
+<div class="poc-container">
+    <header class="poc-header">
+        <h1>Handling State Updates in Blazor</h1>
+        <p class="subtitle">Efficient Rendering & State Management Practices</p>
+    </header>
+
+    <div class="poc-layout">
+        <section class="controls">
+            <div class="glass-card mb-4">
+                <h3>🧪 Mutation Experiments</h3>
+                <div class="btn-group">
+                    <button class="btn btn-primary" @onclick="AddItem">Add Item (Immutable)</button>
+                    <button class="btn btn-warning" @onclick="AddItemDirectly">Add Item (Direct Mutation)</button>
+                    <button class="btn btn-danger" @onclick="RemoveLast">Remove Last Item</button>
+                    <button class="btn btn-info" @onclick="ShuffleList">Shuffle List</button>
+                </div>
+                <div class="mt-3">
+                    <p class="status-text">List Count: <strong>@items.Count</strong></p>
+                    <p class="status-hint">Tip: Use Shuffle to see how <code>@@key</code> preserves component state.</p>
+                </div>
+            </div>
+
+            <div class="glass-card mb-4">
+                <h3>⚡ Re-rendering Controls</h3>
+                <div class="btn-group">
+                    <button class="btn btn-outline" @onclick="TriggerManualRefresh">StateHasChanged()</button>
+                    <button class="btn btn-outline" @onclick="AsyncUpdate">Async Update (Auto Refresh)</button>
+                </div>
+                <p class="mt-2 status-text">@lastAction</p>
+            </div>
+
+            <div class="explanation-box glass-card">
+                <h3>📖 Best Practices</h3>
+                <ul>
+                    <li><strong>Immutable Updates:</strong> Using <code>items = [..items, newItem]</code> helps Blazor's diffing algorithm.</li>
+                    <li><strong>Usage of @@key:</strong> Essential when rendering lists to maintain component state and performance.</li>
+                    <li><strong>StateHasChanged():</strong> Only call manually if an update occurs outside the normal event handling (e.g., a custom timer).</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="item-list">
+            <h3>Rendered Items</h3>
+            <div class="list-container">
+                @foreach (var item in items)
+                {
+                    @* Demonstration: Use @@key to ensure preservation of local state during re-orders *@
+                    <ListItem @key="item.Id" ItemData="item" />
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    private List<Item> items = new()
+    {
+        new Item { Id = 1, Name = "Alpha Component", Category = "System" },
+        new Item { Id = 2, Name = "Beta Module", Category = "Service" }
+    };
+
+    private string lastAction = "Ready.";
+    private int nextId = 3;
+
+    private void AddItem()
+    {
+        // Immutable-style update: creating a new list instance (best practice for complex diffing)
+        var newItem = new Item { Id = nextId++, Name = $"New Item {nextId-1}", Category = "Dynamic" };
+        items = new List<Item>(items) { newItem };
+        lastAction = "Added item using immutable list update.";
+    }
+
+    private void AddItemDirectly()
+    {
+        // Direct mutation: Blazor usually catches this in standard event handlers, 
+        // but immutable updates are safer for tracking changes.
+        items.Add(new Item { Id = nextId++, Name = $"Mutation Item {nextId-1}", Category = "Mutable" });
+        lastAction = "Added item by direct list mutation.";
+    }
+
+    private void RemoveLast()
+    {
+        if (items.Any())
+        {
+            items.RemoveAt(items.Count - 1);
+            lastAction = "Removed last item.";
+        }
+    }
+
+    private void ShuffleList()
+    {
+        items = items.OrderBy(x => Guid.NewGuid()).ToList();
+        lastAction = "Shuffled list. Notice active items stay active due to @@key!";
+    }
+
+    private void TriggerManualRefresh()
+    {
+        lastAction = "Manual refresh triggered.";
+        StateHasChanged();
+    }
+
+    private async Task AsyncUpdate()
+    {
+        lastAction = "Starting background task...";
+        await Task.Delay(1000);
+        lastAction = "Update complete! (Blazor automatically refreshes for Task returns)";
+    }
+}
+
+<style>
+    :root {
+        --primary: #646cff;
+        --secondary: #535bf2;
+        --bg-dark: #1a1a1a;
+        --glass-bg: rgba(255, 255, 255, 0.03);
+    }
+
+    .poc-container {
+        padding: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+        font-family: 'Outfit', 'Inter', system-ui;
+        color: #e2e8f0;
+    }
+
+    .poc-header { margin-bottom: 3rem; text-align: center; }
+    h1 { font-size: 3rem; font-weight: 800; background: linear-gradient(135deg, #fff 0%, #646cff 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .subtitle { font-size: 1.2rem; opacity: 0.7; }
+
+    .poc-layout { display: grid; grid-template-columns: 400px 1fr; gap: 2rem; }
+
+    .glass-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 1.5rem;
+        border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-group { display: flex; flex-direction: column; gap: 0.5rem; }
+    .btn {
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        transition: transform 0.1s, opacity 0.2s;
+        text-align: left;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: #646cff; color: white; }
+    .btn-warning { background: #d97706; color: white; }
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-info { background: #0891b2; color: white; }
+    .btn-outline { background: transparent; border: 1px solid rgba(255,255,255,0.3); color: white; }
+
+    .status-text { font-family: monospace; color: #646cff; }
+    .status-hint { font-size: 0.85rem; opacity: 0.6; font-style: italic; }
+
+    .explanation-box ul { padding-left: 1.2rem; }
+    .explanation-box li { margin-bottom: 0.75rem; font-size: 0.9rem; line-height: 1.4; }
+
+    .list-container {
+        perspective: 1000px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    @@media (max-width: 900px) {
+        .poc-layout { grid-template-columns: 1fr; }
+    }
+</style>

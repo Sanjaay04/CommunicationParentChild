@@ -1,0 +1,67 @@
+@using CommunicationParentChild.Models
+
+<div class="list-item-card @(IsActive ? "active" : "")">
+    <div class="item-content">
+        <span class="item-id">#@ItemData?.Id</span>
+        <span class="item-name">@ItemData?.Name</span>
+        <span class="item-category">@ItemData?.Category</span>
+    </div>
+    <div class="item-actions">
+        <button class="btn-toggle" @onclick="ToggleActive">Toggle State</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Item? ItemData { get; set; }
+    private bool IsActive { get; set; }
+
+    private void ToggleActive()
+    {
+        IsActive = !IsActive;
+        Console.WriteLine($"Toggling Local State for Item {ItemData?.Id}: Now {IsActive}");
+    }
+
+    protected override void OnInitialized()
+    {
+        Console.WriteLine($"Initialized ListItem for {ItemData?.Id}");
+    }
+}
+
+<style>
+    .list-item-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .list-item-card.active {
+        border-color: #646cff;
+        background: rgba(100, 108, 255, 0.1);
+        box-shadow: 0 0 15px rgba(100, 108, 255, 0.2);
+    }
+
+    .item-id { color: #888; font-family: monospace; margin-right: 1rem; }
+    .item-name { font-weight: 600; font-size: 1.1rem; }
+    .item-category { font-size: 0.8rem; opacity: 0.7; margin-left: 1rem; background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 20px; }
+
+    .btn-toggle {
+        background: transparent;
+        border: 1px solid #646cff;
+        color: #646cff;
+        padding: 5px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .btn-toggle:hover {
+        background: #646cff;
+        color: #fff;
+    }
+</style>
